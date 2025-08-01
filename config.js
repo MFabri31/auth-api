@@ -1,0 +1,3 @@
+export const config = {
+  secret_key: "MY_SECRET_KEY",
+};
