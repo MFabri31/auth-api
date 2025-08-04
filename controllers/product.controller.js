@@ -6,27 +6,19 @@ import jwt from "jsonwebtoken";
 const productController = {};
 
 productController.getProducts = async (req, res) => {
-  const token = req.headers["authorization"]?.split(" ")[1];
-  if (!token) return res.status(401).json({ error: "Token no proporcionado" });
-
   try {
-    const user = jwt.verify(token, config.secret_key);
+    const user = req.user;
 
     console.log(user);
     const products = await Product.findAll({ where: { userId: user.id } });
 
     return res.json({ msg: "All products", data: products });
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };
 
 productController.addProduct = async (req, res) => {
-  const token = req.headers["authorization"]?.split(" ")[1];
-  if (!token) return res.status(401).json({ error: "Token no proporcionado" });
-
-  console.log(token);
-
   const { name, category, price, stock, dateAdded } = req.body;
 
   const newProduct = {
@@ -38,7 +30,7 @@ productController.addProduct = async (req, res) => {
   };
 
   try {
-    const user = jwt.verify(token, config.secret_key);
+    const user = req.user;
 
     const product = await Product.create({
       ...newProduct,
@@ -47,7 +39,7 @@ productController.addProduct = async (req, res) => {
 
     return res.status(201).json({ msg: "Product created", data: product });
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };
 
@@ -69,7 +61,7 @@ productController.deleteProduct = async (req, res) => {
 
     return res.status(200).json({ msg: "Product deleted", data: product });
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };
 
