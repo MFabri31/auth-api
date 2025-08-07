@@ -1,7 +1,4 @@
-import User from "../models/user.model.js";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
-import { config } from "../config.js";
+import { authServices } from "../services/auth.services.js";
 
 const authController = {};
 
@@ -9,17 +6,13 @@ authController.register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    const passwordHashed = await bcrypt.hash(password, 10);
+    const userCreated = await authServices.register({ name, email, password });
 
-    const user = await User.create({
-      name,
-      email,
-      password: passwordHashed,
-    });
-
-    return res.json({ msg: "User created", data: user });
+    return res.json({ msg: "User created", data: userCreated });
   } catch (error) {
-    console.log(error);
+    return res
+      .status(400)
+      .json({ msg: error.message || "Error creating user" });
   }
 };
 
@@ -27,32 +20,15 @@ authController.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({
-      where: {
-        email,
-      },
-    });
+    const result = await authServices.login({ email, password });
 
-    const passwordValidate = await bcrypt.compare(password, user.password);
-
-    if (!(user && passwordValidate)) {
+    if (!result) {
       return res.status(401).json({ msg: "Email or Password invalid!" });
     }
 
-    const publicUser = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    };
-
-    const token = jwt.sign(publicUser, config.secret_key, {
-      expiresIn: "1h",
-    });
-
-    return res.send({ token, email: user.email, name: user.name });
-    // .json({ msg: "User logged", data: publicUser });
+    return res.json(result);
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ msg: "Internal server error" });
   }
 };
 
